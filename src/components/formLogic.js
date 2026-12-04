@@ -115,6 +115,11 @@ export const formLogicFn = (t) => {
             showFullLinksText: '',
 
             init() {
+                // Enable the parent form option after a successful nested import/sync.
+                window.addEventListener('clash-mini-ini-loaded', () => {
+                    this.useClashMiniRules = true;
+                });
+
                 // Load translations
                 if (window.APP_TRANSLATIONS) {
                     this.processingText = window.APP_TRANSLATIONS.processing;
