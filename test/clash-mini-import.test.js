@@ -10,6 +10,7 @@ describe('Clash Mini INI import', () => {
     'ruleset=🎬 流媒体,https://example.com/Netflix.list',
     'ruleset=➡️ 国内,[]FINAL',
     'custom_proxy_group=✨ AI1`select`[]DIRECT`[]所有-手动`[]香港-自动',
+    'custom_proxy_group=➡️ 国内`select`[]DIRECT`[]所有-手动',
     'custom_proxy_group=所有-手动`select`.*',
     'custom_proxy_group=香港-自动`url-test`(香港|HK|🇭🇰)`https://www.gstatic.com/generate_204`180,5,100'
   ].join('\n');
