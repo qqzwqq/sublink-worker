@@ -686,39 +686,84 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
     formatClashMiniExclusiveConfig() {
         const importedProviders = { ...this.clashMiniConfig.providers };
         const importedGroupNames = new Set(this.clashMiniConfig.groups.map(group => group.name));
-        const knownProxies = new Set((this.config.proxies || []).map(proxy => proxy?.name).filter(Boolean));
+        const subscriptionProxies = this.config.proxies || [];
+        const knownProxies = new Set(subscriptionProxies.map(proxy => proxy?.name).filter(Boolean));
         const proxyProviderNames = this.getAllProviderNames();
+        const providerNodeNames = Array.isArray(this.providerNodeNames) ? this.providerNodeNames : [];
         const validRefs = new Set([...knownProxies, ...importedGroupNames, 'DIRECT', 'REJECT']);
+
+        // Classify actual subscription nodes first. This drives imported country
+        // groups and country groups missing from the upstream INI.
+        const countrySourceNodes = [...subscriptionProxies, ...providerNodeNames.map(name => ({ name }))];
+        const availableCountryGroups = groupProxiesByCountry(countrySourceNodes, {
+            getName: proxy => typeof proxy === 'string' ? proxy : proxy?.name
+        });
+        const availableCountries = Object.values(availableCountryGroups);
 
         const importedGroups = this.clashMiniConfig.groups.map(group => {
             const explicitMembers = (group.proxies || []).filter(member => validRefs.has(member));
             let matchedNodes = [];
+            let matchedProviderNodes = [];
             if (group.filter) {
                 try {
                     const matcher = new RegExp(group.filter, 'i');
-                    matchedNodes = (this.config.proxies || [])
-                        .map(proxy => proxy?.name)
-                        .filter(name => name && matcher.test(name));
+                    matchedNodes = subscriptionProxies.map(proxy => proxy?.name).filter(name => name && matcher.test(name));
+                    matchedProviderNodes = providerNodeNames.filter(name => name && matcher.test(name));
                 } catch (error) {
                     console.warn('Invalid Clash Mini proxy filter:', group.name, error);
                 }
             }
 
-            const clean = {
-                ...group,
-                proxies: [...new Set([...explicitMembers, ...matchedNodes])]
-            };
-            // Remote Clash proxy subscriptions stay remote; use their provider
-            // references and the upstream filter instead of dropping filtered groups.
-            if (clean.filter && proxyProviderNames.length > 0) {
+            const clean = { ...group, proxies: [...new Set([...explicitMembers, ...matchedNodes])] };
+            // A filtered provider group is kept only when fetched provider node
+            // names prove it has members; a URL alone is not proof of a country.
+            if (clean.filter && proxyProviderNames.length > 0 && matchedProviderNodes.length > 0) {
                 clean.use = [...proxyProviderNames];
             } else {
-                // Inline proxy groups use their resolved members; filter is only
-                // meaningful for provider-backed groups in Clash/Mihomo.
                 delete clean.filter;
             }
             return clean;
         }).filter(group => group.proxies.length > 0 || (group.use && group.use.length > 0));
+
+        // Countries already represented by an upstream country group do not need
+        // a duplicate generated group.
+        const representedCountryCodes = new Set();
+        importedGroups.forEach(group => {
+            const parsed = groupProxiesByCountry([{ name: group.name }], { getName: proxy => proxy?.name });
+            Object.values(parsed).forEach(country => representedCountryCodes.add(country.code));
+        });
+
+        // Create a country strategy group for every available country missing
+        // from the upstream INI (for example Germany).
+        const generatedCountryGroups = [];
+        availableCountries.forEach(country => {
+            if (representedCountryCodes.has(country.code)) return;
+            const group = {
+                name: country.emoji + ' ' + country.name,
+                type: 'url-test',
+                proxies: [...country.proxies],
+                url: 'https://www.gstatic.com/generate_204',
+                interval: 300,
+                lazy: false
+            };
+            if (proxyProviderNames.length > 0 && providerNodeNames.length > 0) {
+                group.use = [...proxyProviderNames];
+                const filter = buildCountryNameFilter(country);
+                if (filter) group.filter = filter;
+            }
+            generatedCountryGroups.push(group);
+        });
+
+        // Keep the upstream catch-all group and also expose generated country
+        // groups from parent strategies that offer '其他-自动'.
+        const generatedCountryNames = generatedCountryGroups.map(group => group.name);
+        importedGroups.forEach(group => {
+            if (Array.isArray(group.proxies) && group.proxies.includes('其他-自动')) {
+                group.proxies.push(...generatedCountryNames);
+                group.proxies = [...new Set(group.proxies)];
+            }
+        });
+        importedGroups.push(...generatedCountryGroups);
 
         const finalGroupNames = new Set(importedGroups.map(group => group.name));
         importedGroups.forEach(group => {
