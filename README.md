@@ -67,3 +67,5 @@ This project is for learning and exchange purposes only. Please do not use it fo
 
 
 GitHub App 重新授权后自动部署验证：2026-12-05
+
+GitHub 推送触发验证：通过本次 README 实际内容更新，检查 `main` 分支推送能否自动启动 Cloudflare Workers Builds。
