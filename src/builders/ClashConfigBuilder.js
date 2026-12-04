@@ -687,7 +687,6 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
         const importedProviders = { ...this.clashMiniConfig.providers };
         const importedGroupNames = new Set(this.clashMiniConfig.groups.map(group => group.name));
         const knownProxies = new Set((this.config.proxies || []).map(proxy => proxy?.name).filter(Boolean));
-        const knownGroups = new Set((this.config['proxy-groups'] || []).map(group => group?.name).filter(Boolean));
         const proxyProviderNames = this.getAllProviderNames();
         const validRefs = new Set([...knownProxies, ...importedGroupNames, 'DIRECT', 'REJECT']);
 
@@ -713,6 +712,10 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
             // references and the upstream filter instead of dropping filtered groups.
             if (clean.filter && proxyProviderNames.length > 0) {
                 clean.use = [...proxyProviderNames];
+            } else {
+                // Inline proxy groups use their resolved members; filter is only
+                // meaningful for provider-backed groups in Clash/Mihomo.
+                delete clean.filter;
             }
             return clean;
         }).filter(group => group.proxies.length > 0 || (group.use && group.use.length > 0));
@@ -848,9 +851,3 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
             this.config['external-ui'] = uiPath;
             this.config['external-ui-name'] = uiName;
             this.config['external-ui-url'] = uiUrl;
-            this.config['secret'] = secret;
-        }
-
-        return yaml.dump(this.config);
-    }
-}
