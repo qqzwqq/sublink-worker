@@ -326,9 +326,10 @@ export function createApp(bindings = {}) {
                 return c.text('Invalid URL parameter', 400);
             }
             const queryString = parsedUrl.search;
+            const namespace = parsedUrl.pathname.split('/').filter(Boolean)[0] || 'default';
 
             const shortLinks = requireShortLinkService(services.shortLinks);
-            const code = await shortLinks.createShortLink(queryString, shortCode);
+            const code = await shortLinks.createShortLink(queryString, shortCode, namespace);
             return c.text(code);
         } catch (error) {
             return handleError(c, error, runtime.logger);
@@ -342,7 +343,7 @@ export function createApp(bindings = {}) {
         try {
             const code = c.req.param('code');
             const shortLinks = requireShortLinkService(services.shortLinks);
-            const originalParam = await shortLinks.resolveShortCode(code);
+            const originalParam = await shortLinks.resolveShortCode(code, prefix);
             if (!originalParam) return c.text('Short URL not found', 404);
 
             const url = new URL(c.req.url);
