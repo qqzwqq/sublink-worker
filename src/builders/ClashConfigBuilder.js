@@ -701,7 +701,7 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
             }) : [];
             const members = [...new Set([...explicitMembers, ...matchedNodes])];
             const clean = { ...group, proxies: [...new Set(members)] };
-            if (clean.type !== 'select' && clean.filter && providerNames.length && this.providerNodeNames.length) clean.use = providerNames;
+            if (clean.filter && providerNames.length && this.providerNodeNames.length) clean.use = providerNames;
             return clean;
         }).filter(group => group.proxies.length > 0 || (group.use && group.use.length > 0));
         const finalImportedGroupNames = new Set(importedGroups.map(group => group.name));
