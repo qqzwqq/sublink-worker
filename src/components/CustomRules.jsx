@@ -17,6 +17,15 @@ export const CustomRules = (props) => {
 
             <div class="flex flex-col sm:flex-row justify-between items-end sm:items-center mb-6 gap-4">
                 <p class="text-sm text-gray-500 dark:text-gray-400">{t('customRulesSectionTooltip')}</p>
+                <div class="w-full sm:w-auto sm:min-w-[280px]">
+                    <label class="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">
+                        <i class="fas fa-file-import mr-1"></i> 导入 Clash Mini 规则
+                    </label>
+                    <input type="file" accept=".ini,.txt,text/plain" x-on:change="importClashMini($event)"
+                        class="block w-full text-sm text-gray-600 dark:text-gray-300 file:mr-3 file:rounded-lg file:border-0 file:bg-primary-50 dark:file:bg-primary-900/30 file:px-3 file:py-2 file:text-primary-700 dark:file:text-primary-300" />
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400" x-text="clashMiniStatus || '选择 Clash-mini.ini 文件，仅应用于 Clash 输出'"></p>
+                    <input type="hidden" name="clashMiniIni" x-bind:value="clashMiniIni" />
+                </div>
 
                 <div class="flex bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
                     <button
@@ -251,6 +260,8 @@ export const CustomRules = (props) => {
           return {
             mode: 'form',
             rules: [],
+            clashMiniIni: '',
+            clashMiniStatus: '',
             jsonContent: '[]',
             jsonError: null,
             jsonValid: false,
@@ -292,6 +303,21 @@ export const CustomRules = (props) => {
               });
             },
             
+            async importClashMini(event) {
+              const file = event.target.files && event.target.files[0];
+              if (!file) return;
+              try {
+                const text = await file.text();
+                if (!text.trim() || !/ruleset=|custom_proxy_group=/i.test(text)) throw new Error('文件中没有找到有效的 Clash Mini 规则');
+                this.clashMiniIni = text;
+                const ruleCount = (text.match(/^ruleset=/gm) || []).length;
+                const groupCount = (text.match(/^custom_proxy_group=/gm) || []).length;
+                this.clashMiniStatus = '已导入：' + ruleCount + ' 条规则集、' + groupCount + ' 个策略组（Clash 输出生效）';
+              } catch (error) {
+                this.clashMiniStatus = error.message || '导入失败';
+                this.clashMiniIni = '';
+              }
+            },
             addRule() {
               this.rules.push({
                 name: '',
