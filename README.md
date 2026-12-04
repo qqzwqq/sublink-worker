@@ -49,6 +49,7 @@ Sing-Box • Clash • Xray/V2Ray • Surge
 - Flexible API for script automation
 - Multi-language support (Chinese, English, Persian, Russian)
 - Web interface with predefined rule sets and customizable policy groups
+- Clash Mini INI rule import, upstream synchronization, and custom strategy groups for Clash output
 
 ## 🤝 Contributing
 
