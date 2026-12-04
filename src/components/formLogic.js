@@ -401,7 +401,13 @@ export const formLogicFn = (t) => {
 
                     const queryString = params.toString();
                     const clashParams = new URLSearchParams(params);
-                    if (this.useClashMiniRules && clashMiniIni.trim()) clashParams.append('clashMiniIni', clashMiniIni);
+                    // The imported INI content is the source of truth. Alpine's nested component
+                    // event can arrive before the parent checkbox state is refreshed; do not
+                    // silently drop a successfully imported upstream config because of that.
+                    if (clashMiniIni.trim()) {
+                        this.useClashMiniRules = true;
+                        clashParams.set('clashMiniIni', clashMiniIni);
+                    }
 
                     this.generatedLinks = {
                         xray: origin + '/xray?' + queryString,
