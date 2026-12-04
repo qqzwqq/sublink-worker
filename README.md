@@ -52,13 +52,13 @@ Sing-Box • Clash • Xray/V2Ray • Surge
 - Clash Mini INI rule import, upstream synchronization, and custom strategy groups for Clash output
 
 ## 🤝 Contributing
-
 Issues and Pull Requests are welcome to improve this project.
 
 ## 📄 License
-
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
 ## ⚠️ Disclaimer
-
 This project is for learning and exchange purposes only. Please do not use it for illegal purposes. All consequences resulting from the use of this project are solely the responsibility of the user and are not related to the developer.
+
+## 🧪 Cloudflare 自动部署测试
+本次仅更新 README，用于验证 GitHub `main` 分支推送是否会自动触发 Cloudflare Workers Builds；不涉及 Worker 程序代码或运行配置。
