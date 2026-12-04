@@ -20,7 +20,7 @@ describe('Clash Mini INI import', () => {
     expect(Object.keys(parsed.providers)).toHaveLength(2);
     expect(parsed.rules).toHaveLength(3);
     expect(parsed.rules[2]).toEqual({ type: 'MATCH', target: '➡️ 国内' });
-    expect(parsed.groups.map(group => group.name)).toEqual(['✨ AI1', '所有-手动', '香港-自动']);
+    expect(parsed.groups.map(group => group.name)).toEqual(['✨ AI1', '➡️ 国内', '所有-手动', '香港-自动']);
   });
 
   it('returns empty structures for empty input', () => {
