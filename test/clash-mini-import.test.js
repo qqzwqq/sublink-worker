@@ -36,6 +36,8 @@ describe('Clash Mini INI import', () => {
     const output = yaml.load(await builder.build());
     expect(Object.values(output['rule-providers']).some(provider => provider.url === 'https://example.com/AI.list')).toBe(true);
     expect(output.rules).toContain('RULE-SET,AI,✨ AI1');
+    // Upstream rules must be evaluated before generated category rules.
+    expect(output.rules[0]).toBe('RULE-SET,AI,✨ AI1');
     expect(output.rules).toContain('MATCH,➡️ 国内');
     expect(output['proxy-groups'].some(group => group.name === '香港-自动' && group.proxies.includes('香港-01'))).toBe(true);
     expect(output['proxy-groups'].some(group => group.name === '所有-手动' && group.proxies.includes('美国-01'))).toBe(true);
