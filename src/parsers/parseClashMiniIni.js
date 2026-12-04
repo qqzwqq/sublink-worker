@@ -8,6 +8,7 @@ export function parseClashMiniIni(source = '') {
   const groups = [];
   const rules = [];
   const groupNames = new Set();
+  const ruleKeys = new Set();
   const lines = source.split(/\r?\n/);
   for (const raw of lines) {
     const line = raw.trim();
@@ -34,7 +35,11 @@ export function parseClashMiniIni(source = '') {
         type: 'http', behavior: 'classical', format: 'text',
         url, path: `./ruleset/clash-mini/${name}.yaml`, interval: 86400
       };
-      rules.push({ type: 'RULE-SET', provider: name, target: group });
+      const ruleKey = name + '|' + group;
+      if (!ruleKeys.has(ruleKey)) {
+        rules.push({ type: 'RULE-SET', provider: name, target: group });
+        ruleKeys.add(ruleKey);
+      }
       continue;
     }
     if (line.startsWith('custom_proxy_group=')) {
