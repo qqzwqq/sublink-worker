@@ -851,3 +851,9 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
             this.config['external-ui'] = uiPath;
             this.config['external-ui-name'] = uiName;
             this.config['external-ui-url'] = uiUrl;
+            this.config['secret'] = secret;
+        }
+
+        return yaml.dump(this.config);
+    }
+}
