@@ -19,8 +19,19 @@ export const CustomRules = (props) => {
                 <p class="text-sm text-gray-500 dark:text-gray-400">{t('customRulesSectionTooltip')}</p>
                 <div class="w-full sm:w-auto sm:min-w-[280px]">
                     <label class="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">
-                        <i class="fas fa-file-import mr-1"></i> 导入 Clash Mini 规则
+                        <i class="fas fa-file-import mr-1"></i> Clash Mini 上游规则
                     </label>
+                    <div class="flex flex-wrap gap-2 mb-2">
+                        <button type="button" x-on:click="syncClashMini()" x-bind:disabled="clashMiniSyncing"
+                            class="px-3 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 disabled:opacity-60 text-white text-sm font-medium transition-colors">
+                            <i class="fas fa-sync-alt mr-1" x-bind:class="{'fa-spin': clashMiniSyncing}"></i>
+                            <span x-text="clashMiniSyncing ? '正在同步…' : '同步上游规则'"></span>
+                        </button>
+                        <label class="px-3 py-2 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-sm font-medium cursor-pointer">
+                            <i class="fas fa-file-upload mr-1"></i> 本地导入
+                            <input type="file" accept=".ini,.txt,text/plain" x-on:change="importClashMini($event)" class="hidden" />
+                        </label>
+                    </div>
                     <input type="file" accept=".ini,.txt,text/plain" x-on:change="importClashMini($event)"
                         class="block w-full text-sm text-gray-600 dark:text-gray-300 file:mr-3 file:rounded-lg file:border-0 file:bg-primary-50 dark:file:bg-primary-900/30 file:px-3 file:py-2 file:text-primary-700 dark:file:text-primary-300" />
                     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400" x-text="clashMiniStatus || '选择 Clash-mini.ini 文件，仅应用于 Clash 输出'"></p>
@@ -262,6 +273,7 @@ export const CustomRules = (props) => {
             rules: [],
             clashMiniIni: '',
             clashMiniStatus: '',
+            clashMiniSyncing: false,
             jsonContent: '[]',
             jsonError: null,
             jsonValid: false,
@@ -308,6 +320,30 @@ export const CustomRules = (props) => {
               });
             },
             
+            async syncClashMini() {
+              if (this.clashMiniSyncing) return;
+              this.clashMiniSyncing = true;
+              this.clashMiniStatus = '正在从 qqzwqq/clash 上游获取最新规则…';
+              try {
+                const response = await fetch('https://raw.githubusercontent.com/qqzwqq/clash/main/Clash-mini.ini', {
+                  cache: 'no-store',
+                  headers: { 'Accept': 'text/plain' }
+                });
+                if (!response.ok) throw new Error('上游请求失败：HTTP ' + response.status);
+                const text = await response.text();
+                if (!text.trim() || !/^ruleset=/m.test(text) || !/^custom_proxy_group=/m.test(text)) {
+                  throw new Error('上游文件校验失败，未替换当前规则');
+                }
+                this.clashMiniIni = text;
+                const ruleCount = (text.match(/^ruleset=/gm) || []).length;
+                const groupCount = (text.match(/^custom_proxy_group=/gm) || []).length;
+                this.clashMiniStatus = '同步成功：' + ruleCount + ' 条规则集、' + groupCount + ' 个策略组（仅用于 Clash）';
+              } catch (error) {
+                this.clashMiniStatus = (error?.message || '同步失败') + '；当前已导入规则保持不变';
+              } finally {
+                this.clashMiniSyncing = false;
+              }
+            },
             async importClashMini(event) {
               const file = event.target.files && event.target.files[0];
               if (!file) return;
