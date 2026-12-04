@@ -38,22 +38,22 @@ jobs:
         run: |
           set +e
           echo "Checking whether the token is active..."
-          verify_code=$(curl -sS -o /tmp/cf-verify.json -w "%{http_code}" \\
-            -H "Authorization: Bearer ${CF_API_TOKEN}" \\
+          verify_code=$(curl -sS -o /tmp/cf-verify.json -w "%{http_code}" \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
             "https://api.cloudflare.com/client/v4/user/tokens/verify")
           echo "Token verify HTTP: ${verify_code}"
           cat /tmp/cf-verify.json
           echo
           echo "Checking access to the Workers Scripts API..."
-          scripts_code=$(curl -sS -o /tmp/cf-scripts.json -w "%{http_code}" \\
-            -H "Authorization: Bearer ${CF_API_TOKEN}" \\
+          scripts_code=$(curl -sS -o /tmp/cf-scripts.json -w "%{http_code}" \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
             "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/workers/scripts")
           echo "Workers Scripts API HTTP: ${scripts_code}"
           cat /tmp/cf-scripts.json
           echo
           echo "Checking access to the exact Worker service endpoint used by Wrangler..."
-          service_code=$(curl -sS -o /tmp/cf-service.json -w "%{http_code}" \\
-            -H "Authorization: Bearer ${CF_API_TOKEN}" \\
+          service_code=$(curl -sS -o /tmp/cf-service.json -w "%{http_code}" \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
             "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/workers/services/sublink-worker")
           echo "Worker service API HTTP: ${service_code}"
           cat /tmp/cf-service.json
