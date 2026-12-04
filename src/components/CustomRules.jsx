@@ -333,6 +333,7 @@ export const CustomRules = (props) => {
                   throw new Error('上游文件校验失败，未替换当前规则');
                 }
                 this.clashMiniIni = text;
+                window.dispatchEvent(new CustomEvent('clash-mini-ini-loaded'));
                 const ruleCount = (text.match(/^ruleset=/gm) || []).length;
                 const groupCount = (text.match(/^custom_proxy_group=/gm) || []).length;
                 this.clashMiniStatus = '同步成功：' + ruleCount + ' 条规则集、' + groupCount + ' 个策略组（仅用于 Clash）';
@@ -349,6 +350,7 @@ export const CustomRules = (props) => {
                 const text = await file.text();
                 if (!text.trim() || !/ruleset=|custom_proxy_group=/i.test(text)) throw new Error('文件中没有找到有效的 Clash Mini 规则');
                 this.clashMiniIni = text;
+                window.dispatchEvent(new CustomEvent('clash-mini-ini-loaded'));
                 const ruleCount = (text.match(/^ruleset=/gm) || []).length;
                 const groupCount = (text.match(/^custom_proxy_group=/gm) || []).length;
                 this.clashMiniStatus = '已导入：' + ruleCount + ' 条规则集、' + groupCount + ' 个策略组（Clash 输出生效）';
