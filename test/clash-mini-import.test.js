@@ -48,4 +48,28 @@ describe('Clash Mini INI import', () => {
     const output = yaml.load(await builder.build());
     expect(output['proxy-groups'].some(group => group.name === '所有-手动')).toBe(false);
   });
+
+  it('only emits country groups present in the subscription and creates missing country groups', async () => {
+    const tick = String.fromCharCode(96);
+    const countryIni = [
+      'custom_proxy_group=🌐 总策略' + tick + 'select' + tick + '[]所有-手动' + tick + '[]台湾-自动' + tick + '[]其他-自动',
+      'custom_proxy_group=所有-手动' + tick + 'select' + tick + '.*',
+      'custom_proxy_group=台湾-自动' + tick + 'url-test' + tick + '(台湾|Taiwan|\\bTW\\b)' + tick + 'https://www.gstatic.com/generate_204' + tick + '180,5,100',
+      'custom_proxy_group=其他-自动' + tick + 'url-test' + tick + '(德国|Germany|波|柬|澳)' + tick + 'https://www.gstatic.com/generate_204' + tick + '180,5,100'
+    ].join('\\n');
+    const nodes = [
+      'ss://YWVzLTEyOC1nY206dGVzdA@example.com:443#德国-01',
+      'ss://YWVzLTEyOC1nY206dGVzdA@example.com:444#日本-01'
+    ].join('\\n');
+    const builder = new ClashConfigBuilder(nodes, 'minimal', [], null, 'zh-CN', 'mihomo', false, false, '', '', true, countryIni);
+    const output = yaml.load(await builder.build());
+    const groups = output['proxy-groups'];
+
+    expect(groups.some(group => group.name === '台湾-自动')).toBe(false);
+    expect(groups.some(group => group.name === '🇩🇪 Germany' && group.proxies.includes('德国-01'))).toBe(true);
+    expect(groups.some(group => group.name === '🇯🇵 Japan' && group.proxies.includes('日本-01'))).toBe(true);
+    const strategy = groups.find(group => group.name === '🌐 总策略');
+    expect(strategy.proxies).toContain('🇩🇪 Germany');
+    expect(strategy.proxies).toContain('🇯🇵 Japan');
+  });
 });
