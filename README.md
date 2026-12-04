@@ -62,3 +62,5 @@ This project is for learning and exchange purposes only. Please do not use it fo
 
 ## 🧪 Cloudflare 自动部署测试
 本次仅更新 README，用于验证 GitHub `main` 分支推送是否会自动触发 Cloudflare Workers Builds；不涉及 Worker 程序代码或运行配置。
+
+连接重建后自动部署测试：2026-12-05
