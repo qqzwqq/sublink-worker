@@ -61,7 +61,8 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
         this.enableClashUI = enableClashUI;
         this.externalController = externalController;
         this.externalUiDownloadUrl = externalUiDownloadUrl;
-        this.clashMiniConfig = parseClashMiniIni(clashMiniIni);
+        this.clashMiniIni = typeof clashMiniIni === 'string' ? clashMiniIni.trim() : '';
+        this.clashMiniConfig = parseClashMiniIni(this.clashMiniIni);
     }
 
     /**
@@ -676,7 +677,102 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
         return generateRules(this.selectedRules, this.customRules);
     }
 
+
+    /**
+     * Build a Clash config using only the imported Clash Mini rule system.
+     * Subscription proxies and proxy-providers are retained, while generated
+     * default groups, predefined rules, and custom rules are intentionally omitted.
+     */
+    formatClashMiniExclusiveConfig() {
+        const importedProviders = { ...this.clashMiniConfig.providers };
+        const importedGroupNames = new Set(this.clashMiniConfig.groups.map(group => group.name));
+        const knownProxies = new Set((this.config.proxies || []).map(proxy => proxy?.name).filter(Boolean));
+        const knownGroups = new Set((this.config['proxy-groups'] || []).map(group => group?.name).filter(Boolean));
+        const proxyProviderNames = this.getAllProviderNames();
+        const validRefs = new Set([...knownProxies, ...importedGroupNames, 'DIRECT', 'REJECT']);
+
+        const importedGroups = this.clashMiniConfig.groups.map(group => {
+            const explicitMembers = (group.proxies || []).filter(member => validRefs.has(member));
+            let matchedNodes = [];
+            if (group.filter) {
+                try {
+                    const matcher = new RegExp(group.filter, 'i');
+                    matchedNodes = (this.config.proxies || [])
+                        .map(proxy => proxy?.name)
+                        .filter(name => name && matcher.test(name));
+                } catch (error) {
+                    console.warn('Invalid Clash Mini proxy filter:', group.name, error);
+                }
+            }
+
+            const clean = {
+                ...group,
+                proxies: [...new Set([...explicitMembers, ...matchedNodes])]
+            };
+            // Remote Clash proxy subscriptions stay remote; use their provider
+            // references and the upstream filter instead of dropping filtered groups.
+            if (clean.filter && proxyProviderNames.length > 0) {
+                clean.use = [...proxyProviderNames];
+            }
+            return clean;
+        }).filter(group => group.proxies.length > 0 || (group.use && group.use.length > 0));
+
+        const finalGroupNames = new Set(importedGroups.map(group => group.name));
+        importedGroups.forEach(group => {
+            group.proxies = group.proxies.filter(member =>
+                knownProxies.has(member) || finalGroupNames.has(member) || member === 'DIRECT' || member === 'REJECT'
+            );
+        });
+
+        const importedRules = this.clashMiniConfig.rules
+            .filter(rule =>
+                (rule.type !== 'RULE-SET' || Boolean(importedProviders[rule.provider])) &&
+                (finalGroupNames.has(rule.target) || knownProxies.has(rule.target) || rule.target === 'DIRECT' || rule.target === 'REJECT')
+            )
+            .map(rule => rule.type === 'RULE-SET'
+                ? 'RULE-SET,' + rule.provider + ',' + rule.target
+                : 'MATCH,' + rule.target);
+
+        if (this.providerUrls.length > 0) {
+            this.config['proxy-providers'] = {
+                ...this.config['proxy-providers'],
+                ...this.generateProxyProviders()
+            };
+        }
+
+        // Exclusive mode: replace, do not merge with, generated/default structures.
+        this.config['proxy-groups'] = importedGroups;
+        this.config['rule-providers'] = importedProviders;
+        this.config.rules = importedRules;
+
+        sanitizeClashProxyGroups(this.config);
+        this.validateProxyGroups();
+
+        if (this.enableClashUI || this.externalController || this.externalUiDownloadUrl) {
+            const defaultController = '0.0.0.0:9090';
+            const defaultUiPath = './ui';
+            const defaultUiName = 'zashboard';
+            const defaultUiUrl = 'https://gh-proxy.org/https://github.com/Zephyruso/zashboard/archive/refs/heads/gh-pages.zip';
+            const defaultSecret = '';
+            const controller = this.externalController || this.config['external-controller'] || defaultController;
+            const uiPath = this.config['external-ui'] || defaultUiPath;
+            const uiName = this.config['external-ui-name'] || defaultUiName;
+            const uiUrl = this.externalUiDownloadUrl || this.config['external-ui-url'] || defaultUiUrl;
+            const secret = this.config.secret ?? defaultSecret;
+            this.config['external-controller'] = controller;
+            this.config['external-ui'] = uiPath;
+            this.config['external-ui-name'] = uiName;
+            this.config['external-ui-url'] = uiUrl;
+            this.config.secret = secret;
+        }
+
+        return yaml.dump(this.config);
+    }
+
     formatConfig() {
+        // Clash Mini is an exclusive rules mode: do not mix it with generated/default rules.
+        if (this.clashMiniIni) return this.formatClashMiniExclusiveConfig();
+
         const rules = this.generateRules();
         const useMrs = supportsMrsFormat(this.userAgent);
         const { site_rule_providers, ip_rule_providers } = generateClashRuleSets(this.selectedRules, this.customRules, useMrs);
