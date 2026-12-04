@@ -40,7 +40,7 @@ jobs:
           echo "Checking whether the token is active..."
           verify_code=$(curl -sS -o /tmp/cf-verify.json -w "%{http_code}" \
             -H "Authorization: Bearer ${CF_API_TOKEN}" \
-            "https://api.cloudflare.com/client/v4/user/tokens/verify")
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/tokens/verify")
           echo "Token verify HTTP: ${verify_code}"
           cat /tmp/cf-verify.json
           echo
