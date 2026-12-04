@@ -159,7 +159,8 @@ export function createApp(bindings = {}) {
                 enableClashUI,
                 externalController,
                 externalUiDownloadUrl,
-                includeAutoSelect
+                includeAutoSelect,
+                c.req.query('clashMiniIni') || ''
             );
             await builder.build();
             const userinfo = builder.getSubscriptionUserinfo();
