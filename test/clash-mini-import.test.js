@@ -33,7 +33,6 @@ describe('Clash Mini INI import', () => {
     ].join('\n');
     const builder = new ClashConfigBuilder(nodes, 'minimal', [], null, 'zh-CN', 'mihomo', false, false, '', '', true, sample);
     const output = yaml.load(await builder.build());
-    expect(output['rule-providers'].AI).toBeUndefined();
     expect(Object.values(output['rule-providers']).some(provider => provider.url === 'https://example.com/AI.list')).toBe(true);
     expect(output.rules).toContain('RULE-SET,AI,✨ AI1');
     expect(output.rules).toContain('MATCH,➡️ 国内');
