@@ -293,6 +293,11 @@ export const CustomRules = (props) => {
                 }
               });
 
+              window.addEventListener('restore-clash-mini-ini', (event) => {
+                this.clashMiniIni = event.detail?.content || '';
+                if (this.clashMiniIni) this.clashMiniStatus = '已从订阅链接恢复 Clash Mini 规则';
+              });
+
               // Listen for custom event to restore rules from URL parsing
               window.addEventListener('restore-custom-rules', (event) => {
                 if (event.detail && Array.isArray(event.detail.rules)) {
