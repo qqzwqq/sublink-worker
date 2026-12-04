@@ -82,6 +82,7 @@ export const formLogicFn = (t) => {
             },
             selectedRules: [],
             selectedPredefinedRule: 'balanced',
+            useClashMiniRules: false,
             subconverterCopied: false,
             groupByCountry: false,
             includeAutoSelect: true,
@@ -395,7 +396,7 @@ export const formLogicFn = (t) => {
 
                     const queryString = params.toString();
                     const clashParams = new URLSearchParams(params);
-                    if (clashMiniIni.trim()) clashParams.append('clashMiniIni', clashMiniIni);
+                    if (this.useClashMiniRules && clashMiniIni.trim()) clashParams.append('clashMiniIni', clashMiniIni);
 
                     this.generatedLinks = {
                         xray: origin + '/xray?' + queryString,
@@ -608,6 +609,7 @@ export const formLogicFn = (t) => {
                 const customRules = params.get('customRules');
                 const clashMiniIni = params.get('clashMiniIni');
                 if (clashMiniIni) {
+                    this.useClashMiniRules = true;
                     const hiddenIni = document.querySelector('input[name="clashMiniIni"]');
                     if (hiddenIni) hiddenIni.value = clashMiniIni;
                     window.dispatchEvent(new CustomEvent('restore-clash-mini-ini', { detail: { content: clashMiniIni } }));
