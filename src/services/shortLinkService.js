@@ -14,17 +14,28 @@ export class ShortLinkService {
         return this.kv;
     }
 
-    async createShortLink(queryString, providedCode) {
+    getStorageKey(shortCode, namespace = 'default') {
+        return `short:${namespace}:${shortCode}`;
+    }
+
+    async createShortLink(queryString, providedCode, namespace = 'default') {
         const kv = this.ensureKv();
         const shortCode = providedCode || generateWebPath();
         const ttl = this.options.shortLinkTtlSeconds;
         const putOptions = ttl ? { expirationTtl: ttl } : undefined;
-        await kv.put(shortCode, queryString, putOptions);
+        await kv.put(this.getStorageKey(shortCode, namespace), queryString, putOptions);
         return shortCode;
     }
 
-    async resolveShortCode(code) {
+    async resolveShortCode(code, namespace = 'default') {
         const kv = this.ensureKv();
+        // Namespaced entries prevent /clash, /singbox, /surge and /xray
+        // from overwriting one another when they share the same visible code.
+        const namespacedValue = await kv.get(this.getStorageKey(code, namespace));
+        if (namespacedValue !== null && namespacedValue !== undefined) {
+            return namespacedValue;
+        }
+        // Backward compatibility for short links created before namespacing.
         return kv.get(code);
     }
 }
