@@ -38,7 +38,7 @@ export function parseClashMiniIni(source = '') {
       continue;
     }
     if (line.startsWith('custom_proxy_group=')) {
-      const parts = line.slice(18).split('`');
+      const parts = line.slice(19).split('`');
       if (parts.length < 3) continue;
       const name = parts[0].trim();
       const type = parts[1].trim();
