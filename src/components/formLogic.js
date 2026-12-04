@@ -380,6 +380,9 @@ export const formLogicFn = (t) => {
                     params.append('ua', this.customUA);
                     params.append('selectedRules', JSON.stringify(this.selectedRules));
                     params.append('customRules', JSON.stringify(customRules));
+                    const clashMiniInput = document.querySelector('input[name="clashMiniIni"]');
+                    const clashMiniIni = clashMiniInput?.value || '';
+                    if (clashMiniIni.trim()) params.append('clashMiniIni', clashMiniIni);
 
                     if (this.groupByCountry) params.append('group_by_country', 'true');
                     if (!this.includeAutoSelect) params.append('include_auto_select', 'false');
