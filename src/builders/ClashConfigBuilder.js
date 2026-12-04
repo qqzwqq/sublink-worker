@@ -695,7 +695,11 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
         const validTargets = new Set([...knownGroups, ...knownProxies, 'DIRECT', 'REJECT']);
         const providerNames = this.getAllProviderNames();
         const importedGroups = this.clashMiniConfig.groups.map(group => {
-            const members = (group.proxies || []).filter(member => validTargets.has(member) || importedGroupNames.has(member));
+            const explicitMembers = (group.proxies || []).filter(member => validTargets.has(member) || importedGroupNames.has(member));
+            const matchedNodes = group.filter ? (this.config.proxies || []).map(proxy => proxy.name).filter(name => {
+                try { return new RegExp(group.filter, 'i').test(name); } catch { return false; }
+            }) : [];
+            const members = [...new Set([...explicitMembers, ...matchedNodes])];
             const clean = { ...group, proxies: [...new Set(members)] };
             if (clean.type !== 'select' && clean.filter && providerNames.length && this.providerNodeNames.length) clean.use = providerNames;
             return clean;
