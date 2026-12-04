@@ -32,8 +32,6 @@ export const CustomRules = (props) => {
                             <input type="file" accept=".ini,.txt,text/plain" x-on:change="importClashMini($event)" class="hidden" />
                         </label>
                     </div>
-                    <input type="file" accept=".ini,.txt,text/plain" x-on:change="importClashMini($event)"
-                        class="block w-full text-sm text-gray-600 dark:text-gray-300 file:mr-3 file:rounded-lg file:border-0 file:bg-primary-50 dark:file:bg-primary-900/30 file:px-3 file:py-2 file:text-primary-700 dark:file:text-primary-300" />
                     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400" x-text="clashMiniStatus || '选择 Clash-mini.ini 文件，仅应用于 Clash 输出'"></p>
                     <input type="hidden" name="clashMiniIni" x-bind:value="clashMiniIni" />
                 </div>
