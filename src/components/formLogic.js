@@ -210,6 +210,9 @@ export const formLogicFn = (t) => {
                     const customRules = customRulesInput && customRulesInput.value ? JSON.parse(customRulesInput.value) : [];
                     if (Array.isArray(customRules) && customRules.length > 0) {
                         params.append('customRules', JSON.stringify(customRules));
+                    const clashMiniInput = document.querySelector('input[name="clashMiniIni"]');
+                    const clashMiniIni = clashMiniInput?.value || '';
+                    if (clashMiniIni.trim()) params.append('clashMiniIni', clashMiniIni);
                     }
                 } catch { }
 
@@ -602,6 +605,12 @@ export const formLogicFn = (t) => {
 
                 // Extract customRules
                 const customRules = params.get('customRules');
+                const clashMiniIni = params.get('clashMiniIni');
+                if (clashMiniIni) {
+                    const hiddenIni = document.querySelector('input[name="clashMiniIni"]');
+                    if (hiddenIni) hiddenIni.value = clashMiniIni;
+                    window.dispatchEvent(new CustomEvent('restore-clash-mini-ini', { detail: { content: clashMiniIni } }));
+                }
                 if (customRules) {
                     try {
                         const parsed = JSON.parse(customRules);
