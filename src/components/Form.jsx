@@ -155,6 +155,16 @@ export const Form = (props) => {
     ))}
   </div>
 
+          <div x-show="selectedPredefinedRule === 'custom'" x-cloak class="mt-4 rounded-xl border border-primary-200 dark:border-primary-800 bg-primary-50/60 dark:bg-primary-900/10 p-4">
+            <label class="flex items-start gap-3 cursor-pointer">
+              <input type="checkbox" x-model="useClashMiniRules" class="mt-1 w-4 h-4 text-primary-600 rounded border-gray-300 focus:ring-primary-500 dark:bg-gray-700 dark:border-gray-600" />
+              <span class="min-w-0">
+                <span class="block text-sm font-semibold text-gray-800 dark:text-gray-100">Clash Mini 上游规则</span>
+                <span class="block mt-1 text-xs text-gray-500 dark:text-gray-400">启用后，生成 Clash 订阅时合并已同步的上游规则集和策略组；仅对 Clash 输出生效。</span>
+              </span>
+            </label>
+          </div>
+
           </div>
 
   {/* Custom Rules Component */ }
