@@ -725,9 +725,12 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
         sanitizeClashProxyGroups(this.config);
         this.validateProxyGroups();
 
+        // Imported Clash Mini rules must run before generated category rules.
+        // Otherwise broad generated rules can match first and shadow the upstream
+        // rule sets, making a successful import appear to have no effect.
         this.config.rules = [
-            ...ruleResults,
             ...importedRules,
+            ...ruleResults,
             `MATCH,${this.t('outboundNames.Fall Back')}`
         ];
 
