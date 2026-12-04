@@ -56,11 +56,11 @@ describe('Clash Mini INI import', () => {
       'custom_proxy_group=所有-手动' + tick + 'select' + tick + '.*',
       'custom_proxy_group=台湾-自动' + tick + 'url-test' + tick + '(台湾|Taiwan|\\bTW\\b)' + tick + 'https://www.gstatic.com/generate_204' + tick + '180,5,100',
       'custom_proxy_group=其他-自动' + tick + 'url-test' + tick + '(德国|Germany|波|柬|澳)' + tick + 'https://www.gstatic.com/generate_204' + tick + '180,5,100'
-    ].join('\\n');
+    ].join('\n');
     const nodes = [
       'ss://YWVzLTEyOC1nY206dGVzdA@example.com:443#德国-01',
       'ss://YWVzLTEyOC1nY206dGVzdA@example.com:444#日本-01'
-    ].join('\\n');
+    ].join('\n');
     const builder = new ClashConfigBuilder(nodes, 'minimal', [], null, 'zh-CN', 'mihomo', false, false, '', '', true, countryIni);
     const output = yaml.load(await builder.build());
     const groups = output['proxy-groups'];
