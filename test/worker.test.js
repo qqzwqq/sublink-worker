@@ -147,6 +147,41 @@ proxy-groups:
         expect(kvMock.put.mock.calls[0][1]).toBe(longQuery);
     });
 
+
+    it('keeps each format query separate when all short links share one visible code', async () => {
+        const kv = new MemoryKVAdapter();
+        const app = createTestApp({ kv });
+        const links = [
+            ['xray', 'xray', '?config=xray'],
+            ['singbox', 'singbox', '?config=singbox'],
+            ['clash', 'clash', '?config=clash&clashMiniIni=ruleset%3DProxy%2Chttps%3A%2F%2Fexample.com%2Frules.list'],
+            ['surge', 'surge', '?config=surge']
+        ];
+
+        for (const [path, namespace, query] of links) {
+            const res = await app.request('http://localhost/shorten-v2', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    url: `https://example.com/${path}${query}`,
+                    shortCode: 'shared-code'
+                })
+            });
+            expect(res.status).toBe(200);
+            expect(await res.text()).toBe('shared-code');
+        }
+
+        const clashRedirect = await app.request('http://localhost/c/shared-code', { redirect: 'manual' });
+        expect(clashRedirect.status).toBe(302);
+        expect(clashRedirect.headers.get('location')).toContain('/clash?config=clash');
+        expect(clashRedirect.headers.get('location')).toContain('clashMiniIni=');
+
+        const surgeRedirect = await app.request('http://localhost/s/shared-code', { redirect: 'manual' });
+        expect(surgeRedirect.status).toBe(302);
+        expect(surgeRedirect.headers.get('location')).toContain('/surge?config=surge');
+        expect(surgeRedirect.headers.get('location')).not.toContain('clashMiniIni=');
+    });
+
     it('POST /shorten-v2 rejects a missing or malformed body', async () => {
         const app = createTestApp({ kv: { put: vi.fn(), get: vi.fn(async () => null), delete: vi.fn() } });
         const res = await app.request('http://localhost/shorten-v2', { method: 'POST', body: 'not json' });
