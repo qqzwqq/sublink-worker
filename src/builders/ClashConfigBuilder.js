@@ -7,6 +7,7 @@ import { buildSelectorMembers, buildNodeSelectMembers, buildCustomRuleMembers, u
 import { emitClashRules, sanitizeClashProxyGroups } from './helpers/clashConfigUtils.js';
 import { normalizeGroupName, findGroupIndexByName } from './helpers/groupNameUtils.js';
 import { InvalidConfigError } from '../services/errors.js';
+import { parseClashMiniIni } from '../parsers/parseClashMiniIni.js';
 
 /**
  * Check if the client supports MRS (Meta Rule Set) format
@@ -48,7 +49,7 @@ function getClashUdpValue(proxy, defaultEnabled = true) {
 }
 
 export class ClashConfigBuilder extends BaseConfigBuilder {
-    constructor(inputString, selectedRules, customRules, baseConfig, lang, userAgent, groupByCountry = false, enableClashUI = false, externalController, externalUiDownloadUrl, includeAutoSelect = true) {
+    constructor(inputString, selectedRules, customRules, baseConfig, lang, userAgent, groupByCountry = false, enableClashUI = false, externalController, externalUiDownloadUrl, includeAutoSelect = true, clashMiniIni = '') {
         if (!baseConfig) {
             baseConfig = CLASH_CONFIG;
         }
@@ -60,6 +61,7 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
         this.enableClashUI = enableClashUI;
         this.externalController = externalController;
         this.externalUiDownloadUrl = externalUiDownloadUrl;
+        this.clashMiniConfig = parseClashMiniIni(clashMiniIni);
     }
 
     /**
@@ -683,6 +685,30 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
             ...ip_rule_providers
         };
         const ruleResults = emitClashRules(rules, this.t);
+        // Merge imported Clash Mini remote rule providers and routing rules.
+        Object.entries(this.clashMiniConfig.providers).forEach(([name, provider]) => {
+            this.config['rule-providers'][name] = provider;
+        });
+        const importedGroupNames = new Set(this.clashMiniConfig.groups.map(group => group.name));
+        const knownGroups = new Set((this.config['proxy-groups'] || []).map(group => group.name));
+        const knownProxies = new Set((this.config.proxies || []).map(proxy => proxy.name));
+        const validTargets = new Set([...knownGroups, ...knownProxies, 'DIRECT', 'REJECT']);
+        const providerNames = this.getAllProviderNames();
+        const importedGroups = this.clashMiniConfig.groups.map(group => {
+            const members = (group.proxies || []).filter(member => validTargets.has(member) || importedGroupNames.has(member));
+            const clean = { ...group, proxies: [...new Set(members)] };
+            if (clean.type !== 'select' && clean.filter && providerNames.length && this.providerNodeNames.length) clean.use = providerNames;
+            return clean;
+        }).filter(group => group.proxies.length > 0 || (group.use && group.use.length > 0));
+        const finalImportedGroupNames = new Set(importedGroups.map(group => group.name));
+        importedGroups.forEach(group => {
+            group.proxies = group.proxies.filter(member => validTargets.has(member) || finalImportedGroupNames.has(member));
+        });
+        this.config['proxy-groups'] = [...(this.config['proxy-groups'] || []), ...importedGroups.filter(group => !knownGroups.has(group.name))];
+        const importedRules = this.clashMiniConfig.rules
+            .filter(rule => (rule.type === 'RULE-SET' ? Boolean(this.config['rule-providers'][rule.provider]) : true) &&
+                (validTargets.has(rule.target) || finalImportedGroupNames.has(rule.target)))
+            .map(rule => rule.type === 'RULE-SET' ? 'RULE-SET,' + rule.provider + ',' + rule.target : 'MATCH,' + rule.target);
 
         // Add proxy-providers if we have any
         if (this.providerUrls.length > 0) {
@@ -697,6 +723,7 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
 
         this.config.rules = [
             ...ruleResults,
+            ...importedRules,
             `MATCH,${this.t('outboundNames.Fall Back')}`
         ];
 
