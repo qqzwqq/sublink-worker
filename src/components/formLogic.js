@@ -379,7 +379,6 @@ export const formLogicFn = (t) => {
                     params.append('customRules', JSON.stringify(customRules));
                     const clashMiniInput = document.querySelector('input[name="clashMiniIni"]');
                     const clashMiniIni = clashMiniInput?.value || '';
-                    if (clashMiniIni.trim()) params.append('clashMiniIni', clashMiniIni);
 
                     if (this.groupByCountry) params.append('group_by_country', 'true');
                     if (!this.includeAutoSelect) params.append('include_auto_select', 'false');
@@ -395,11 +394,13 @@ export const formLogicFn = (t) => {
                     }
 
                     const queryString = params.toString();
+                    const clashParams = new URLSearchParams(params);
+                    if (clashMiniIni.trim()) clashParams.append('clashMiniIni', clashMiniIni);
 
                     this.generatedLinks = {
                         xray: origin + '/xray?' + queryString,
                         singbox: origin + '/singbox?' + queryString,
-                        clash: origin + '/clash?' + queryString,
+                        clash: origin + '/clash?' + clashParams.toString(),
                         surge: origin + '/surge?' + queryString
                     };
 
