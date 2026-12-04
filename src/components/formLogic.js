@@ -210,9 +210,6 @@ export const formLogicFn = (t) => {
                     const customRules = customRulesInput && customRulesInput.value ? JSON.parse(customRulesInput.value) : [];
                     if (Array.isArray(customRules) && customRules.length > 0) {
                         params.append('customRules', JSON.stringify(customRules));
-                    const clashMiniInput = document.querySelector('input[name="clashMiniIni"]');
-                    const clashMiniIni = clashMiniInput?.value || '';
-                    if (clashMiniIni.trim()) params.append('clashMiniIni', clashMiniIni);
                     }
                 } catch { }
 
